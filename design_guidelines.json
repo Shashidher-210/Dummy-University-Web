@@ -1,0 +1,156 @@
+{
+  "university_identity": {
+    "name": "Aldenwood University",
+    "short_name": "Aldenwood",
+    "domain": "aldenwood.edu",
+    "tagline": "Knowledge, Integrity, Purpose",
+    "shield_description": "A clean, minimalist crest featuring an open book and a stylized oak leaf, rendered in deep navy and gold. (Use the provided abstract architecture/logo image as a placeholder mark if needed)."
+  },
+  "typography": {
+    "primary_ui_font": "Public Sans, sans-serif",
+    "heading_font": "Lora, serif",
+    "font_scales": {
+      "hero_heading": "text-4xl md:text-5xl font-medium tracking-tight text-navy-900",
+      "h2": "text-2xl font-semibold tracking-tight text-navy-900",
+      "h3": "text-xl font-semibold text-navy-900",
+      "h4": "text-base font-semibold text-navy-800 uppercase tracking-wider",
+      "body": "text-base text-gray-700 leading-relaxed",
+      "small_body": "text-sm text-gray-600",
+      "micro_label": "text-xs font-semibold text-gray-500 uppercase tracking-widest"
+    },
+    "rules": [
+      "Use Lora (serif) EXCLUSIVELY for the main welcome heading in the Hero section.",
+      "Use Public Sans for all other interface elements, navigation, widgets, and data tables.",
+      "Never use font sizes larger than text-5xl.",
+      "Maintain a strict distinction between headings and body text to ensure scannability."
+    ]
+  },
+  "colors": {
+    "primary": {
+      "navy_900": "#0A192F",
+      "navy_800": "#112240",
+      "navy_700": "#233554",
+      "usage": "Brand anchors, header background, primary buttons, major headings, active navigation states."
+    },
+    "accent": {
+      "amber_600": "#D97706",
+      "amber_500": "#F59E0B",
+      "usage": "Restrained use only. Focus rings, progress bar fills, subtle notification badges, active tab underlines."
+    },
+    "surfaces": {
+      "white": "#FFFFFF",
+      "light_gray": "#F8F9FA",
+      "border_gray": "#E2E8F0",
+      "usage": "White for interactive cards and primary content areas. Light gray for page backgrounds and secondary panels."
+    },
+    "semantic": {
+      "success": "#059669",
+      "warning": "#D97706",
+      "danger": "#DC2626",
+      "info": "#2563EB",
+      "usage": "Status indicators, form validation, and urgent action alerts."
+    },
+    "rules": [
+      "No more than THREE accent colors used throughout the entire portal (Amber, plus Semantic Success/Danger).",
+      "NO oversized gradients. All backgrounds must be solid colors.",
+      "Ensure all text meets at least 4.5:1 WCAG AA contrast ratio against its background.",
+      "Amber should not be used for text unless it meets contrast requirements (e.g., against dark navy)."
+    ]
+  },
+  "spacing_and_layout": {
+    "system": "Strict 8px increment system (Tailwind p-2, p-4, p-6, p-8).",
+    "page_structure": {
+      "navigation": "Slide-out left navigation drawer (280px wide) with expandable accordion sections. Must be accessible via keyboard (tab).",
+      "header": "Top header containing the university mark, global search, notification bell, and user profile menu.",
+      "main_container": "Max-width 1280px, horizontally centered, generous horizontal padding (px-6 or px-8)."
+    },
+    "home_page_blueprint": {
+      "hero_section": "Strong welcome hero spanning full width of the main container. Includes a personalized greeting, a high-quality campus image (as a contained element, not full bleed), and top-level announcements.",
+      "quick_launch": "A single row of EXACTLY six quick-launch application tiles (University Mail, LMS, Library, Registration, Student Account, Service Desk). Displayed as a CSS Grid (grid-cols-2 md:grid-cols-3 lg:grid-cols-6).",
+      "dashboard_grid": "Spacious two-column layout (grid-cols-1 lg:grid-cols-12 gap-8) below the quick launch.",
+      "main_column": "lg:col-span-8. Contains: Current Courses (Cards/Tabs), Announcements (List), Urgent Actions (Alerts).",
+      "side_column": "lg:col-span-4. Contains: Term Progress (Progress Bars), Academic Advisor (Profile card), Upcoming Term Registration status.",
+      "card_limit": "Strict limit of MAX 6 major content sections below the quick-launch row."
+    },
+    "rules": [
+      "NO overlapping grid items. Everything must sit in its designated structural container.",
+      "Use ample white space (gap-6 or gap-8) between sections to prevent visual clutter."
+    ]
+  },
+  "component_styling": {
+    "cards": {
+      "style": "Flat, structural. bg-white, 1px solid border-gray-200. NO shadows (or max shadow-sm).",
+      "radius": "rounded-lg (8px) or rounded-md (6px).",
+      "header": "Clear, distinct headers with a solid bottom border separating it from card content."
+    },
+    "buttons": {
+      "primary": "Solid navy-900 background, white text, no border. Hover: bg-navy-800.",
+      "secondary": "Transparent background, 1px solid navy-900 border, navy-900 text. Hover: bg-gray-50.",
+      "radius": "rounded-md (6px). NO pill shapes.",
+      "focus": "focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 (Visible focus is MANDATORY)."
+    },
+    "data_display": {
+      "preference": "Tables, progress bars, timelines, and text. NO charts or command-center style graphics.",
+      "tables": "Clean rows, 1px bottom border per row, hover state on rows (bg-gray-50). Left-aligned text."
+    },
+    "forms_and_inputs": {
+      "style": "bg-white, 1px solid border-gray-300. rounded-md.",
+      "focus": "border-navy-600 focus:ring-1 focus:ring-navy-600.",
+      "labels": "Clear semantic labels placed above inputs. Required asterisks marked in semantic danger color."
+    },
+    "banned_styles": [
+      "NO glassmorphism (no backdrop-blur).",
+      "NO glowing effects.",
+      "NO oversized gradients.",
+      "NO decorative animations (only functional state transitions like hover/focus).",
+      "NO excessive or layered shadows.",
+      "NO AI aesthetic or command-center neon visuals."
+    ]
+  },
+  "images": {
+    "rules": "Use authentic-looking photography. Do not apply heavy color overlays; use images in their natural state or with a very subtle darkening scrim only if text must sit on top.",
+    "urls": {
+      "campus_architecture": {
+        "url": "https://images.pexels.com/photos/35314982/pexels-photo-35314982.jpeg",
+        "description": "Red brick educational building surrounded by greenery. Use for the Hero section or Admissions area."
+      },
+      "students_walking": {
+        "url": "https://images.unsplash.com/photo-1576495199011-eb94736d05d6",
+        "description": "Students walking on campus. Use for Campus Life or Registration section."
+      },
+      "library_interior": {
+        "url": "https://images.unsplash.com/photo-1741707596397-efaae09503b5",
+        "description": "Beautiful, old library interior. Use for the Library module."
+      },
+      "logo_placeholder": {
+        "url": "https://images.unsplash.com/photo-1750509631592-27e71f70c268",
+        "description": "Abstract architecture in white, can be used as a stylized university mark or login background."
+      }
+    }
+  },
+  "accessibility": {
+    "wcag_level": "AA (2.2)",
+    "rules": [
+      "Keyboard Navigation: All interactive elements must be fully accessible via Tab and Shift+Tab.",
+      "Visible Focus: A distinct focus ring (e.g., 2px amber-500) must appear on all focused elements.",
+      "Contrast: Minimum 4.5:1 for normal text, 3:1 for large text and interactive components.",
+      "Semantic HTML: Use native <button>, <nav>, <main>, <header>, <article>, and appropriate ARIA roles.",
+      "Reduced Motion: Wrap all CSS transitions in a check for prefers-reduced-motion. Animations must be strictly limited to micro-interactions (e.g., a simple 150ms opacity change on hover).",
+      "Testing: All interactive and key informational elements MUST include a 'data-testid' attribute (kebab-case, role-based). Example: data-testid='login-submit-button'."
+    ]
+  },
+  "instructions_to_main_agent": {
+    "build_approach": "Build a credible, real-world university portal. Prioritize information architecture and clarity over visual flair.",
+    "navigation_implementation": "Implement a slide-out drawer for the main menu, ensuring it can be toggled via a hamburger menu on all screen sizes, and ensure focus is trapped within it when open on mobile.",
+    "theming": "Strict adherence to the Navy and Amber palette. Do not introduce arbitrary colors.",
+    "testing_attributes": "Inject 'data-testid' on every actionable item (buttons, links, form inputs) and critical data display (grades, schedules) to support automated testing."
+  },
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": {
+    "avoid_slop": "Do not build a generic AI-style dashboard. Avoid uniform rounded squares with arbitrary gradients. The portal must feel like a secure, data-driven academic tool.",
+    "hierarchy": "Create depth through structural borders and distinct layout columns, NOT through Z-index layering or shadows.",
+    "spacing": "Adhere rigorously to the 8px grid. White space is a functional tool in this design to separate academic concerns.",
+    "no_glass": "Never use backdrop-filter for glassmorphism in this project. Use solid backgrounds.",
+    "interactions": "Keep hover states simple (e.g., background color darkening). No scaling transforms on hover.",
+    "text_alignment": "Left-align paragraphs, labels, and tabular data. Center-align only for empty states or specific modal actions."
+  }
+}
