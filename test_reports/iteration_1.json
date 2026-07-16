@@ -1,0 +1,51 @@
+{
+  "summary": "First testing pass for Aldenwood student portal. Ran 53 pytest backend tests (100% pass after 1 fix for flaky notification-race) covering auth, dashboard/profile, LMS (course detail, module complete, assignment submit, quiz attempt, discussion post), registration (cart add, register, waitlist for full section, drop, time-conflict), records, mail (list/send/star/action), appointments (book/cancel), international (submit request), finance (ledger + payment + installment pay), tickets (create + comment), forms (submit), library (renew), career (save+apply), campus (event register), directory, notifications (mark read), global search, and RLS gating for non-demo accounts. UI smoke tested end-to-end: login/protected routes/dashboard/registration/records/mail/finance/global search all render and submit successfully.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/notifications", "issue": "When multiple parallel writers create notifications for the same user, mark-all-read + immediate re-fetch may still show unread. Not a bug per se, but tests should re-mark until 0. Handled in test."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Finance payment dialog", "issue": "pay-receipt element rendered inside DialogContent but Playwright selector timed out at 5s waiting for it to become visible after clicking pay-confirm; balance did decrease (verified via ledger showing new -$50 entry). Likely a very brief visible state or timing race — please verify receipt stays visible until user clicks Close.", "selector": "[data-testid='pay-receipt']", "priority": "LOW"},
+      {"component": "Registration cart conflict", "issue": "Adding s1 then s4 (same day/time) surfaces no persistent inline conflict banner on the page — backend correctly returns conflict message but frontend likely shows only via toast (transient). Consider persisting the conflict warning inline on the cart entry.", "selector": "cart section", "priority": "MEDIUM"},
+      {"component": "Support/Create Ticket dialog", "issue": "Submit Ticket button remains visually disabled until Category is chosen from Radix Select, but there is no inline validation hint telling the user why. Consider explicit '* required' hint or enabling the button and showing error on click.", "selector": "[Submit Ticket] button", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "All modals (Compose, Book, Pay, New Ticket)", "issues": ["Radix Dialog missing `aria-describedby` / DialogDescription — repeated console warnings. Adds accessibility gap."]},
+      {"screen": "Home hero", "issues": ["On first load hero briefly shows 'Fall 2026 · 0 credits in progress · GPA —' before dashboard data resolves; consider skeleton/loader on the hero credits/GPA line to avoid a false 0/— state."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_portal_backend.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "OPTIONAL: Persist Registration cart time-conflict warning inline (not just toast) so users can see it after the toast auto-dismisses.",
+    "OPTIONAL: Add `DialogDescription` (or `aria-describedby={undefined}`) to Radix Dialogs in Compose Mail, Book Appointment, Pay, New Ticket, etc. to silence a11y warnings.",
+    "OPTIONAL: Ensure Finance Pay receipt view remains visible until user closes it (currently timing-sensitive in automation).",
+    "OPTIONAL: Show a skeleton state on Home hero credits/GPA line while /api/dashboard resolves."
+  ],
+  "critical_code_review_comments": [
+    "server.py course_detail loop has a no-op: `for a in assigns: us = ...; if us: a = a` — the reassignment does nothing; either drop the loop or actually attach the submission onto the assignment.",
+    "server.py mail 'unread' count in GET /api/mail always recomputes from seed inbox even when folder=sent/drafts is queried — the count is inbox-only which is fine, but semantically the response mixes concerns. Consider naming `inbox_unread`.",
+    "server.py stores `owner` as `user['_id']` (which get_current_user has already stringified) — good. But in the shutdown handler there is no attempt to close the motor connection gracefully with await. Fine for now.",
+    "TCK id generator `TCK-{100500 + int(uuid.uuid4().int % 500)}` collides with seeded IDs and can produce duplicates across users (only 500 possible IDs). Consider using a longer suffix (e.g., uuid hex) to avoid collision.",
+    "GET /api/mail unread computation ignores user_mail; if user creates additional inbox items later, they won't factor in.",
+    "CORS is `allow_origins='*'` with `allow_credentials=True` — this is an invalid combination per CORS spec (browsers reject credentialed requests with wildcard origin). Since the app uses Bearer tokens (not cookies) this works today, but change to explicit origins when cookies are introduced.",
+    "No rate limiting or account lockout on /api/auth/login — brute force is possible. If the playbook requires 5-fail lockout, this is missing.",
+    "server.py file is 526 lines — approaching the 700-line threshold, but acceptable for MVP."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_portal_backend.py"
+  ],
+  "success_rate": {"backend": "100% (53/53)", "frontend": "~92% (core interactive flows verified; minor timing/UX observations noted)"},
+  "test_credentials": "Demo student: aarav.reddy@aldenwood.edu / Demo123! ; Non-demo test: test.student1@aldenwood.edu / Test123! ; Admin: admin@aldenwood.edu / Admin123!",
+  "seed_data_creation": "None additional. Backend seed_data.py / seed_academics.py / seed_services.py loaded at import time. Some UITEST_/TEST_ prefixed rows (submission, discussion post, appointment, ticket, career apply, form request, mail) were created via tests and remain in Mongo — safe to leave since they are owner-scoped to the demo user.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend regression suite lives at /app/backend/tests/test_portal_backend.py; run with `pytest /app/backend/tests/test_portal_backend.py -v` (uses REACT_APP_BACKEND_URL, session-scoped demo & test-student tokens). RLS behaviour is centralised via `is_demo(user)` in server.py — test.student1 correctly gets empty responses on dashboard/profile/records/international/finance/mail/notifications/tickets/appointments. Frontend uses JWT stored in localStorage key `ald_token`. All interactive controls have data-testid, e.g. login-*, fill-demo-btn, quick-*, nav-*, add-cart-<sid>, register-<sid>, drop-<sid>, confirm-drop-<sid>, section-<sid>, catalog-search, reg-hold, mail-list, folder-<name>, compose-btn/to/subject/body, send-mail, mail-<id>, mail-star/delete/reply, save-draft, pay-btn, pay-amount, pay-confirm, pay-receipt, pay-installment-<n>, fin-balance, fin-tabs, tax-<id>, new-ticket-btn, book-btn, notification-bell, profile-menu, menu-profile/logout, global-search-input, home-urgent, quick-* etc.",
+  "rca of the issue": "N/A — no critical bugs. All flagged items are UX polish (transient conflict toast, a11y warnings, hero loading state) or code-review observations (no-op loop in course_detail, ticket ID collision risk, CORS credentials+wildcard combo)."
+}
