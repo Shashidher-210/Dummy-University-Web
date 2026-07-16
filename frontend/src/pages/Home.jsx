@@ -26,7 +26,7 @@ export default function Home() {
         <div className="px-7 sm:px-10 py-10 sm:py-14">
           <p className="text-accent font-medium text-sm mb-2">Aldenwood University</p>
           <h1 className="font-serif-hero text-4xl sm:text-5xl mb-3">Welcome back, {name}.</h1>
-          <p className="text-white/75 max-w-xl">{data?.empty ? "Explore your student portal." : `Fall 2026 · ${data?.term_progress?.credits || 0} credits in progress · GPA ${data?.term_progress?.gpa || "—"}`}</p>
+          <p className="text-white/75 max-w-xl">{loading ? "Loading your term…" : data?.empty ? "Explore your student portal." : `Fall 2026 · ${data?.term_progress?.credits || 0} credits in progress · GPA ${data?.term_progress?.gpa || "—"}`}</p>
         </div>
       </section>
 

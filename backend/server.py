@@ -149,9 +149,6 @@ async def course_detail(cid: str, user=Depends(get_current_user)):
     for m in course["modules"]:
         if m["id"] in done_extra: m["done"] = True
     assigns = [a for a in SA.ASSIGNMENTS if a["course_id"] == cid]
-    for a in assigns:
-        us = next((s for s in subs if s["assignment_id"] == a["id"]), None)
-        if us: a = a
     return {"course": course, "assignments": assigns, "quizzes": [q for q in SA.QUIZZES if q["course_id"] == cid], "discussions": [d for d in SA.DISCUSSIONS if d["course_id"] == cid], "submissions": subs, "extra_posts": posts}
 
 @api.post("/courses/{cid}/module/{mid}/complete")
@@ -223,6 +220,7 @@ async def add_cart(body: dict, user=Depends(get_current_user)):
     for i in items:
         if i.get("days") == sec["days"] and i.get("time") == sec["time"] and sec["time"] != "—":
             conflict = f"Time conflict with {i['code']}"
+    sec = {**sec, "conflict": conflict}
     items.append(sec)
     await db.reg_cart.update_one({"owner": user["_id"]}, {"$set": {"items": items}}, upsert=True)
     return {"ok": True, "conflict": conflict, "count": len(items)}
@@ -378,7 +376,7 @@ async def tickets(user=Depends(get_current_user)):
 @api.post("/tickets")
 async def create_ticket(body: dict, user=Depends(get_current_user)):
     now = datetime.now(timezone.utc).isoformat()
-    tid = f"TCK-{100500 + int(uuid.uuid4().int % 500)}"
+    tid = f"TCK-{uuid.uuid4().hex[:6].upper()}"
     doc = {"id": tid, "owner": user["_id"], "subject": body.get("subject"), "category": body.get("category", "General Support"), "status": "Submitted", "priority": body.get("urgency", "Medium"), "group": "Service Desk", "assigned": "Unassigned", "created": now, "updated": now, "sla": "1 business day", "description": body.get("description", ""), "filename": body.get("filename"), "comments": [], "history": [{"date": now, "from": "—", "to": "Submitted"}]}
     await db.tickets.insert_one({k: v for k, v in doc.items()})
     await add_notification(user["_id"], "support", f"Ticket {tid} created")

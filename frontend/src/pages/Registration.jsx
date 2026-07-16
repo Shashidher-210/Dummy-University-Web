@@ -57,9 +57,12 @@ export default function Registration() {
           <Card title={`Cart (${(data.cart || []).length})`} testid="reg-cart">
             {(data.cart || []).length === 0 ? <p className="text-sm text-muted-foreground">Your cart is empty.</p> : (
               <div className="space-y-2">{data.cart.map((c) => (
-                <div key={c.id} className="flex items-center justify-between text-sm border-b last:border-0 pb-2">
-                  <div><p className="font-medium">{c.code}</p><p className="text-xs text-muted-foreground">{c.days} {c.time}</p></div>
-                  <Button size="sm" className="ald-navy text-white h-7" onClick={() => register(c.id)} data-testid={`cart-register-${c.id}`}>Register</Button>
+                <div key={c.id} className="border-b last:border-0 pb-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <div><p className="font-medium">{c.code}</p><p className="text-xs text-muted-foreground">{c.days} {c.time}</p></div>
+                    <Button size="sm" className="ald-navy text-white h-7" onClick={() => register(c.id)} data-testid={`cart-register-${c.id}`}>Register</Button>
+                  </div>
+                  {c.conflict && <p className="mt-1 text-xs text-amber-700 flex items-center gap-1" data-testid={`cart-conflict-${c.id}`}><AlertTriangle className="h-3 w-3" />{c.conflict}</p>}
                 </div>
               ))}</div>
             )}
