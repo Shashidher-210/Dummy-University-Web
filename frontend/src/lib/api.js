@@ -14,3 +14,18 @@ export function errMsg(e) {
   if (Array.isArray(d)) return d.map((x) => x?.msg || "").join(" ");
   return e?.message || "Something went wrong";
 }
+
+export async function downloadFile(url, fallbackName = "document.pdf") {
+  const res = await api.get(url, { responseType: "blob" });
+  const cd = res.headers["content-disposition"] || "";
+  const m = cd.match(/filename="?([^"]+)"?/);
+  const name = m ? m[1] : fallbackName;
+  const blobUrl = URL.createObjectURL(new Blob([res.data]));
+  const a = document.createElement("a");
+  a.href = blobUrl;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(blobUrl);
+}

@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { ShieldCheck, FileLock2 } from "lucide-react";
 import { toast } from "sonner";
+import { downloadFile } from "@/lib/api";
 
 export default function International() {
   const { data, loading, reload } = useApi("/international");
@@ -34,7 +35,7 @@ export default function International() {
 
         <TabsContent value="documents" className="mt-5"><Card testid="intl-documents"><p className="text-xs text-muted-foreground mb-3 flex items-center gap-1.5"><FileLock2 className="h-3.5 w-3.5" />Sensitive numbers are masked. Downloads require confirmation.</p>
           <div className="space-y-2">{p.documents.map((d) => (
-            <div key={d.id} className="flex justify-between items-center border-b last:border-0 py-2.5"><div><p className="text-sm font-medium text-slate-800">{d.name}</p><p className="text-xs text-muted-foreground">No. {d.number} · Issued {d.issued}</p></div><div className="flex items-center gap-2"><Tag color={statusColor(d.status)}>{d.status}</Tag><Button size="sm" variant="outline" onClick={() => toast.success("Secure document opened (demo)")} data-testid={`doc-${d.id}`}>View</Button></div></div>
+            <div key={d.id} className="flex justify-between items-center border-b last:border-0 py-2.5"><div><p className="text-sm font-medium text-slate-800">{d.name}</p><p className="text-xs text-muted-foreground">No. {d.number} · Issued {d.issued}</p></div><div className="flex items-center gap-2"><Tag color={statusColor(d.status)}>{d.status}</Tag><Button size="sm" variant="outline" onClick={async () => { const t = toast.loading("Opening secure document…"); try { await downloadFile(`/documents/sample?filename=${encodeURIComponent(d.name.replace(/\s/g, "_"))}.pdf&title=${encodeURIComponent(d.name)}&kind=Immigration Document`, "document.pdf"); toast.success("Document downloaded", { id: t }); } catch { toast.error("Download failed", { id: t }); } }} data-testid={`doc-${d.id}`}>View</Button></div></div>
           ))}</div>
         </Card></TabsContent>
 

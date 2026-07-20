@@ -4,6 +4,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
+import { downloadFile } from "@/lib/api";
 
 const STMAP = { completed: "green", in_progress: "amber", planned: "blue", not_started: "gray" };
 
@@ -15,7 +16,7 @@ export default function Records() {
   return (
     <div>
       <PageHeader title="Grades & Records" description="Degree progress, term grades, transcripts and the academic calendar." crumbs={["Academics", "Records"]}
-        action={<Button variant="outline" onClick={() => toast.success("Unofficial transcript PDF generated (demo)")} data-testid="download-transcript"><Download className="h-4 w-4 mr-2" />Transcript PDF</Button>} />
+        action={<Button variant="outline" onClick={async () => { const t = toast.loading("Generating transcript…"); try { await downloadFile(`/documents/sample?filename=Aldenwood_Unofficial_Transcript.pdf&title=Unofficial Transcript&kind=Transcript`, "transcript.pdf"); toast.success("Transcript downloaded", { id: t }); } catch { toast.error("Download failed", { id: t }); } }} data-testid="download-transcript"><Download className="h-4 w-4 mr-2" />Transcript PDF</Button>} />
       <Tabs defaultValue="progress">
         <TabsList data-testid="records-tabs" className="flex-wrap h-auto"><TabsTrigger value="progress">Degree Progress</TabsTrigger><TabsTrigger value="grades">Term Grades</TabsTrigger><TabsTrigger value="calendar">Academic Calendar</TabsTrigger></TabsList>
 

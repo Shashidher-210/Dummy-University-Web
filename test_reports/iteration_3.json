@@ -1,0 +1,24 @@
+{
+  "summary": "Verified the 'unable to download demo document' bug fix end-to-end. Backend: new focused suite /app/backend/tests/test_download_bug_fix.py (16/16 passed) covers assignment materials (docx + pdf, magic bytes PK/%PDF, Content-Type + Content-Disposition attachment, filename, auth-required 401, out-of-range/unknown 404) and generic /api/documents/sample (transcript, 1098-T, I-20). Frontend: logged in as demo student, exercised all 5 download entry points (LMS c1 assignments file-a1-0 docx + file-a1-1 pdf, Records download-transcript, Finance tax-tax-2025, International doc-doc-i20). All 5 triggered a real browser download event with correct filenames (Zero-Trust_Design_Guidelines.docx, Assignment2_Rubric.pdf, Aldenwood_Unofficial_Transcript.pdf, Aldenwood_1098T_2025_Sample.pdf, Form_I-20.pdf), returned HTTP 200 with correct Content-Type and Content-Disposition, and produced success toasts (e.g. 'Document downloaded') with NO 'Download failed' toast anywhere. Previous fix (upcoming assignments) still green (8/8 in test_assignments_bug_fix.py) and no-regression endpoints (dashboard/registration/mail/finance/courses) still pass.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": { "ui_bugs": [], "integration_issues": [], "design_issues": [] },
+  "test_report_links": [
+    "/app/backend/tests/test_download_bug_fix.py",
+    "/app/backend/tests/test_assignments_bug_fix.py",
+    "/app/test_reports/pytest/pytest_download.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py::_build_document does per-request `from reportlab...`/`from docx import Document` imports. Works, but moving the imports to module scope would avoid repeated import cost on every download request (micro-optimization, non-blocking).",
+    "server.py::download_material and /documents/sample interpolate the filename directly into the Content-Disposition header without escaping. Any caller-supplied filename with a double-quote or CRLF would break the header (only the generic /documents/sample is caller-controlled and it is authenticated demo-only, so low risk). Consider urllib.parse.quote for filename* per RFC 5987 if this ever becomes user-input.",
+    "frontend downloadFile in /app/frontend/src/lib/api.js has no timeout and does not surface HTTP error status distinctly from network errors; the caller `.catch()` shows a generic 'Download failed'. Acceptable for demo scope."
+  ],
+  "updated_files": ["/app/backend/tests/test_download_bug_fix.py"],
+  "success_rate": { "backend": "100% (16/16 new + 8/8 regression)", "frontend": "100% for all 5 download flows" },
+  "test_credentials": "Demo student: aarav.reddy@aldenwood.edu / Demo123!",
+  "seed_data_creation": "None. Did NOT submit a1 (per reviewer note).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Download bug is fully fixed. Regression suite for this bug: /app/backend/tests/test_download_bug_fix.py. All 5 UI download testids (file-<aid>-<idx>, download-transcript, tax-<id>, doc-<id>) trigger real browser downloads via the axios blob helper `downloadFile` in /app/frontend/src/lib/api.js. Backend endpoints: GET /api/assignments/{aid}/materials/{idx}/download (auth), GET /api/documents/sample?filename=&title=&kind= (auth). File formats: reportlab for PDF, python-docx for DOCX.",
+  "rca of the issue": "Original bug: 'Unable to download the demo document' — clicking any document/material button only showed a toast and produced no file. Root cause: buttons were wired only to toast.success calls with no fetch of a file. Fix (applied by main agent): (a) added backend endpoints /api/assignments/{aid}/materials/{idx}/download and /api/documents/sample which build real PDFs via reportlab and DOCX via python-docx and return them as StreamingResponse with attachment Content-Disposition; (b) added frontend helper downloadFile(url, fallbackName) that GETs the URL with axios responseType:'blob' (Authorization header injected by interceptor from localStorage 'ald_token'), builds an <a download> and clicks it; (c) rewired file/tax/transcript/i-20 buttons in CourseDetail.jsx, Records.jsx, Finance.jsx, International.jsx to call downloadFile with loading/success/error toasts. Verified by (i) curl-equivalent pytest checking magic bytes and headers, and (ii) Playwright observing actual browser Download events for all 5 flows."
+}

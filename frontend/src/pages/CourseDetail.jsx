@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "@/lib/api";
+import { downloadFile } from "@/lib/api";
 import { useApi, PageHeader, Card, Loading, Tag, statusColor, fmtDate, EmptyState } from "@/components/common";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -102,7 +103,7 @@ function AssignmentsPanel({ assignments, subs, isCurrent, onDone }) {
                   <p className="text-xs font-semibold text-primary flex items-center gap-1.5 mb-2"><Paperclip className="h-3.5 w-3.5" />Assignment Materials</p>
                   <div className="flex flex-wrap gap-2">
                     {a.files.map((f, i) => (
-                      <button key={i} onClick={() => toast.success(`Downloading ${f.name} (demo)`)} data-testid={`file-${a.id}-${i}`}
+                      <button key={i} onClick={async () => { const t = toast.loading(`Preparing ${f.name}…`); try { await downloadFile(`/assignments/${a.id}/materials/${i}/download`, f.name); toast.success(`Downloaded ${f.name}`, { id: t }); } catch { toast.error("Download failed", { id: t }); } }} data-testid={`file-${a.id}-${i}`}
                         className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs hover:border-accent transition-colors">
                         <FileText className="h-3.5 w-3.5 text-primary" />
                         <span className="text-slate-700">{f.name}</span>

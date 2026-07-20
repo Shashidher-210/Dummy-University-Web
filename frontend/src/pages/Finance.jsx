@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { CreditCard, Download } from "lucide-react";
 import { toast } from "sonner";
+import { downloadFile } from "@/lib/api";
 
 export default function Finance() {
   const { data, loading, reload } = useApi("/finance");
@@ -40,7 +41,7 @@ export default function Finance() {
         ))}</div></Card></TabsContent>
 
         <TabsContent value="docs" className="mt-5"><Card testid="fin-docs"><div className="space-y-2">{data.tax_documents.map((d) => (
-          <div key={d.id} className="flex justify-between items-center border-b last:border-0 py-2.5"><div><p className="text-sm font-medium">{d.form}</p><p className="text-xs text-muted-foreground">Tax year {d.year} · Fictional sample</p></div><Button size="sm" variant="outline" onClick={() => toast.success("Sample document downloaded (demo)")} data-testid={`tax-${d.id}`}><Download className="h-3.5 w-3.5 mr-1.5" />Download</Button></div>
+          <div key={d.id} className="flex justify-between items-center border-b last:border-0 py-2.5"><div><p className="text-sm font-medium">{d.form}</p><p className="text-xs text-muted-foreground">Tax year {d.year} · Fictional sample</p></div><Button size="sm" variant="outline" onClick={async () => { const t = toast.loading("Generating document…"); try { await downloadFile(`/documents/sample?filename=Aldenwood_1098T_${d.year}_Sample.pdf&title=${encodeURIComponent(d.form)}&kind=Tax Document`, "tax.pdf"); toast.success("Document downloaded", { id: t }); } catch { toast.error("Download failed", { id: t }); } }} data-testid={`tax-${d.id}`}><Download className="h-3.5 w-3.5 mr-1.5" />Download</Button></div>
         ))}</div></Card></TabsContent>
       </Tabs>
     </div>
