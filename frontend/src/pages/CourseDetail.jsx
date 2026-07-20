@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, Lock, Upload, FileText } from "lucide-react";
+import { CheckCircle2, Lock, Upload, FileText, Download, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 
 export default function CourseDetail() {
@@ -97,6 +97,22 @@ function AssignmentsPanel({ assignments, subs, isCurrent, onDone }) {
                 </div>
               </div>
               {a.feedback && <div className="mt-3 rounded bg-emerald-50 border border-emerald-200 p-2 text-xs text-emerald-800"><b>Feedback:</b> {a.feedback}</div>}
+              {a.files?.length > 0 && (
+                <div className="mt-3 rounded-lg border border-border bg-slate-50 p-3" data-testid={`materials-${a.id}`}>
+                  <p className="text-xs font-semibold text-primary flex items-center gap-1.5 mb-2"><Paperclip className="h-3.5 w-3.5" />Assignment Materials</p>
+                  <div className="flex flex-wrap gap-2">
+                    {a.files.map((f, i) => (
+                      <button key={i} onClick={() => toast.success(`Downloading ${f.name} (demo)`)} data-testid={`file-${a.id}-${i}`}
+                        className="inline-flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs hover:border-accent transition-colors">
+                        <FileText className="h-3.5 w-3.5 text-primary" />
+                        <span className="text-slate-700">{f.name}</span>
+                        <Tag color={f.kind === "Rubric" ? "amber" : f.kind === "Template" ? "blue" : "green"}>{f.kind}</Tag>
+                        <Download className="h-3 w-3 text-muted-foreground" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {sub && <p className="text-xs text-muted-foreground mt-2">Submitted {sub.filename} on {fmtDate(sub.submitted_at)}</p>}
               {isCurrent && a.eff !== "graded" && <SubmitDialog aid={a.id} allowed={a.allowed} onDone={onDone} submitted={!!sub} />}
             </Card>
