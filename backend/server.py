@@ -404,15 +404,52 @@ async def finance(user=Depends(get_current_user)):
     fin["plan"]["paid"] = fin["plan"]["paid"] + sum(p["amount"] for p in payments if p.get("installment"))
     return fin
 
+def _card_brand(num: str) -> str:
+    if num.startswith("4"): return "Visa"
+    if num[:1] in ("5", "2"): return "Mastercard"
+    if num.startswith("3"): return "Amex"
+    if num.startswith("6"): return "Discover"
+    return "Card"
+
+@api.get("/finance/methods")
+async def list_methods(user=Depends(get_current_user)):
+    methods = await owned("payment_methods", user["_id"])
+    for m in methods:
+        m.pop("owner", None)
+    return {"methods": methods}
+
+@api.post("/finance/methods")
+async def add_method(body: dict, user=Depends(get_current_user)):
+    typ = body.get("type", "credit")
+    doc = {"id": f"pm-{uuid.uuid4().hex[:8]}", "owner": user["_id"], "type": typ, "name": (body.get("name") or "").strip() or ("PayPal" if typ == "paypal" else "My Card"), "created": datetime.now(timezone.utc).isoformat()}
+    if typ == "paypal":
+        doc["email"] = body.get("email", "")
+        doc["label"] = f"PayPal · {doc['email']}"
+    else:
+        num = "".join(ch for ch in str(body.get("card_number", "")) if ch.isdigit())
+        doc["last4"] = num[-4:] if len(num) >= 4 else "0000"
+        doc["brand"] = _card_brand(num)
+        doc["exp"] = body.get("exp", "")
+        doc["label"] = f"{doc['brand']} {'Debit' if typ == 'debit' else 'Credit'} •••• {doc['last4']}"
+    await db.payment_methods.insert_one({k: v for k, v in doc.items()})
+    doc.pop("owner", None)
+    return {"ok": True, "method": doc}
+
+@api.delete("/finance/methods/{mid}")
+async def delete_method(mid: str, user=Depends(get_current_user)):
+    await db.payment_methods.delete_one({"owner": user["_id"], "id": mid})
+    return {"ok": True}
+
 @api.post("/finance/pay")
 async def pay(body: dict, user=Depends(get_current_user)):
     amount = float(body.get("amount", 0))
     if amount <= 0: raise HTTPException(400, "Invalid amount")
+    method_label = body.get("method_label") or "Demo Card •••• 4242"
     receipt = f"RCP-{uuid.uuid4().hex[:8].upper()}"
-    doc = {"owner": user["_id"], "receipt": receipt, "date": datetime.now(timezone.utc).date().isoformat(), "desc": body.get("desc", "Online Payment (Demo)"), "amount": amount, "method": "Demo Card ****4242", "installment": body.get("installment")}
+    doc = {"owner": user["_id"], "receipt": receipt, "date": datetime.now(timezone.utc).date().isoformat(), "desc": body.get("desc", "Online Payment (Demo)"), "amount": amount, "method": method_label, "installment": body.get("installment")}
     await db.payments.insert_one({k: v for k, v in doc.items()})
     await add_notification(user["_id"], "financial", f"Payment of ${amount:,.2f} received (demo)")
-    return {"ok": True, "receipt": receipt, "amount": amount, "date": doc["date"]}
+    return {"ok": True, "receipt": receipt, "amount": amount, "date": doc["date"], "method": method_label}
 
 # ---- support / tickets ----
 @api.get("/tickets")
