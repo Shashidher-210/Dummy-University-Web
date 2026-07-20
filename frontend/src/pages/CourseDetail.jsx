@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { api } from "@/lib/api";
-import { useApi, PageHeader, Card, Loading, Tag, statusColor, fmtDate } from "@/components/common";
+import { useApi, PageHeader, Card, Loading, Tag, statusColor, fmtDate, EmptyState } from "@/components/common";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,24 +46,9 @@ export default function CourseDetail() {
           ))}
         </div></Card></TabsContent>
 
-        <TabsContent value="assignments" className="mt-5"><div className="space-y-3">
-          {data.assignments.map((a) => {
-            const sub = subs.find((s) => s.assignment_id === a.id);
-            return (
-              <Card key={a.id} testid={`assignment-${a.id}`}>
-                <div className="flex items-start justify-between gap-4">
-                  <div><p className="font-semibold text-primary text-sm">{a.title}</p><p className="text-xs text-muted-foreground mt-0.5">{a.points} pts · Due {fmtDate(a.due)} · {a.type}</p><p className="text-sm text-slate-600 mt-2">{a.instructions}</p></div>
-                  <div className="text-right shrink-0">
-                    {a.status === "graded" ? <Tag color="green">Graded {a.grade}/{a.points}</Tag> : sub ? <Tag color="amber">Submitted</Tag> : <Tag color="gray">Not submitted</Tag>}
-                  </div>
-                </div>
-                {a.feedback && <div className="mt-3 rounded bg-emerald-50 border border-emerald-200 p-2 text-xs text-emerald-800"><b>Feedback:</b> {a.feedback}</div>}
-                {sub && <p className="text-xs text-muted-foreground mt-2">Submitted {sub.filename} on {fmtDate(sub.submitted_at)}</p>}
-                {c.status === "current" && a.status !== "graded" && <SubmitDialog aid={a.id} allowed={a.allowed} onDone={reload} submitted={!!sub} />}
-              </Card>
-            );
-          })}
-        </div></TabsContent>
+        <TabsContent value="assignments" className="mt-5">
+          <AssignmentsPanel assignments={data.assignments} subs={subs} isCurrent={c.status === "current"} onDone={reload} />
+        </TabsContent>
 
         <TabsContent value="quizzes" className="mt-5"><div className="space-y-3">
           {data.quizzes.map((q) => <QuizCard key={q.id} q={q} disabled={c.status !== "current"} onDone={reload} />)}
@@ -81,6 +66,43 @@ export default function CourseDetail() {
           {c.attendance?.length ? <div className="space-y-2">{c.attendance.map((a, i) => <div key={i} className="flex justify-between text-sm border-b last:border-0 py-1.5"><span>{fmtDate(a.date)}</span><Tag color={statusColor(a.status)}>{a.status}</Tag></div>)}</div> : <p className="text-sm text-muted-foreground">No attendance records.</p>}
         </Card></TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+function AssignmentsPanel({ assignments, subs, isCurrent, onDone }) {
+  const [filter, setFilter] = useState("all");
+  const eff = (a) => (a.status === "graded" ? "graded" : subs.find((s) => s.assignment_id === a.id) ? "submitted" : "upcoming");
+  const list = assignments.map((a) => ({ ...a, eff: eff(a) }));
+  const order = { upcoming: 0, submitted: 1, graded: 2 };
+  const filtered = list.filter((a) => filter === "all" || a.eff === filter).sort((x, y) => order[x.eff] - order[y.eff] || new Date(x.due) - new Date(y.due));
+  const counts = { all: list.length, upcoming: list.filter((a) => a.eff === "upcoming").length, submitted: list.filter((a) => a.eff === "submitted").length, graded: list.filter((a) => a.eff === "graded").length };
+  const FILTERS = [["all", "All"], ["upcoming", "Upcoming"], ["submitted", "Submitted"], ["graded", "Graded"]];
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2 mb-4" data-testid="assignment-filters">
+        {FILTERS.map(([k, l]) => (
+          <button key={k} onClick={() => setFilter(k)} data-testid={`filter-${k}`} className={`px-3 py-1.5 rounded-full text-xs font-medium border ${filter === k ? "ald-navy text-white border-transparent" : "bg-card text-slate-600 border-border hover:border-accent"}`}>{l} ({counts[k]})</button>
+        ))}
+      </div>
+      <div className="space-y-3">
+        {filtered.length === 0 ? <Card><EmptyState text="No assignments in this filter." /></Card> : filtered.map((a) => {
+          const sub = subs.find((s) => s.assignment_id === a.id);
+          return (
+            <Card key={a.id} testid={`assignment-${a.id}`}>
+              <div className="flex items-start justify-between gap-4">
+                <div><p className="font-semibold text-primary text-sm">{a.title}</p><p className="text-xs text-muted-foreground mt-0.5">{a.points} pts · Due {fmtDate(a.due)} · {a.type}</p><p className="text-sm text-slate-600 mt-2">{a.instructions}</p></div>
+                <div className="text-right shrink-0">
+                  {a.eff === "graded" ? <Tag color="green">Graded {a.grade}/{a.points}</Tag> : a.eff === "submitted" ? <Tag color="amber">Submitted</Tag> : <Tag color="blue">Upcoming</Tag>}
+                </div>
+              </div>
+              {a.feedback && <div className="mt-3 rounded bg-emerald-50 border border-emerald-200 p-2 text-xs text-emerald-800"><b>Feedback:</b> {a.feedback}</div>}
+              {sub && <p className="text-xs text-muted-foreground mt-2">Submitted {sub.filename} on {fmtDate(sub.submitted_at)}</p>}
+              {isCurrent && a.eff !== "graded" && <SubmitDialog aid={a.id} allowed={a.allowed} onDone={onDone} submitted={!!sub} />}
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 }

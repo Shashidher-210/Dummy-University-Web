@@ -1,0 +1,33 @@
+{
+  "summary": "Retest of the 'upcoming assignments' bug fix. Backend (8/8 in new focused suite) and frontend (Assignments tab + filter chips + Upcoming tags) both confirm the fix. Backend GET /api/courses/{c1,c2,c3} returns the expected upcoming (not_submitted) + graded assignments with no stale submissions for the demo student. Frontend LMS Assignments tab renders the new AssignmentsPanel with filter chips whose counts match reality (c1: All 4 / Upcoming 3 / Submitted 0 / Graded 1, c3: same) and every not_submitted assignment shows the blue 'Upcoming' Tag. Filter switching (All -> Upcoming -> Graded -> All) shows/hides the correct assignment cards. Quiz attempt still works. Dashboard / registration / mail / finance still load. No new demo submissions were created during this run to preserve manual-review state.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_assignments_bug_fix.py",
+    "/app/backend/tests/test_portal_backend.py",
+    "/app/test_reports/pytest/pytest_bug_fix.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "CourseDetail.jsx AssignmentsPanel is clean, but list order key uses new Date(x.due)-new Date(y.due) which will NaN-compare if an assignment ever ships without a `due` — non-blocking today since every seed row has due.",
+    "AssignmentsPanel derives 'submitted' state purely from the presence of a submissions row; the seed `status` field on the assignment is ignored except for `graded`. That is intentional now (any submitted-but-not-graded row wins) but should be documented if a future flow ever marks status=submitted server-side without a submission record.",
+    "Pre-existing observation still valid from iter1: /app/backend/tests/test_portal_backend.py::TestLMS::test_submit_assignment_persists submits `a1` which will convert it from Upcoming to Submitted after that test runs. Running the full regression suite therefore contaminates the demo view of the very bug being fixed. Consider (a) using a throwaway assignment id for that test, or (b) cleaning up the submission in a teardown fixture."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_assignments_bug_fix.py"
+  ],
+  "success_rate": {"backend": "100% (8/8, 1 intentionally skipped)", "frontend": "100% for the assignment fix flows exercised"},
+  "test_credentials": "Demo student: aarav.reddy@aldenwood.edu / Demo123!",
+  "seed_data_creation": "None. To honor the reviewer note ('do NOT create new demo submissions that would mask upcoming assignments'), I intentionally did NOT perform an assignment submit during this iteration. The submit UI + wiring is already covered by iteration_1's TestLMS::test_submit_assignment_persists in /app/backend/tests/test_portal_backend.py.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Bug 'no upcoming assignments visible' is fixed. Regression suite: /app/backend/tests/test_assignments_bug_fix.py verifies (a1,a6,a7 not_submitted; a2 graded) on c1, (a3,a8,a9) on c2, (a4,a10,a11 + a5 graded) on c3 plus dashboard/registration/mail/finance sanity and quiz attempt. UI selectors added: assignment-filters, filter-all/upcoming/submitted/graded, assignment-<id>. If you need to re-run the full portal regression (test_portal_backend.py), be aware TestLMS::test_submit_assignment_persists submits a1 and will remove it from the Upcoming filter for the demo student until the submission is cleared from Mongo.",
+  "rca of the issue": "Original bug: user reported no Upcoming assignments visible. RCA: (1) seed only provided one not_submitted assignment per course plus already-graded rows, and prior automated tests had submitted a1 leaving a stale submission in Mongo — so on load every course looked like it only had submitted/graded items. Fix (as applied by main agent) added multiple not_submitted rows (a1/a6/a7 on c1, a8/a9 on c2, a10/a11 on c3), rebuilt the Assignments tab into AssignmentsPanel with explicit filter chips + blue Upcoming tag, and cleared the stale submissions collection for the demo student. Verified in this iteration — both API payload and rendered UI now show the expected Upcoming items."
+}
